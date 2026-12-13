@@ -1,0 +1,300 @@
+{
+  "name": "Microsoft 365 New Hire Onboarding - Harbourline Logistics (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "New hire IT setup",
+        "formDescription": "Harbourline Logistics HR: fill this in at least 3 days before the start date. IT gets notified automatically.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "First name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Last name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Job title",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Department",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Operations"
+                  },
+                  {
+                    "option": "Sales"
+                  },
+                  {
+                    "option": "Finance"
+                  },
+                  {
+                    "option": "Warehouse"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Manager email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Start date",
+              "fieldType": "date",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thanks. IT is setting up the account now and the manager will get an email with the sign-in details."
+            }
+          }
+        }
+      },
+      "id": "7ea39342-a322-44a8-9fde-368d4a197002",
+      "name": "New hire form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- Change these to match your tenant ----\nconst DOMAIN = 'yourtenant.onmicrosoft.com';\n// Entra group object IDs for each department (Entra admin center > Groups > Object ID)\nconst GROUPS = {\n  Operations: 'PASTE-GROUP-ID',\n  Sales: 'PASTE-GROUP-ID',\n  Finance: 'PASTE-GROUP-ID',\n  Warehouse: 'PASTE-GROUP-ID',\n};\n// License SKU ID (Graph Explorer: GET /subscribedSkus), e.g. Microsoft 365 Business Basic\nconst LICENSE_SKU_ID = 'PASTE-SKU-ID';\n// -------------------------------------------\n\nconst f = $input.first().json;\nconst clean = s => s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-zA-Z]/g, '').toLowerCase();\nconst first = f['First name'].trim();\nconst last = f['Last name'].trim();\nconst alias = clean(first) + '.' + clean(last);\n\n// Temporary password: 2 words + number + symbol, easy to read out. The user must change it at first sign-in.\nconst words = ['Harbour','Maple','River','Cedar','Falcon','Summit','Copper','Lantern','Willow','Granite'];\nconst pick = () => words[Math.floor(Math.random() * words.length)];\nconst tempPassword = pick() + '-' + pick() + '-' + Math.floor(100 + Math.random() * 900) + '!';\n\nreturn [{ json: {\n  firstName: first,\n  lastName: last,\n  displayName: first + ' ' + last,\n  alias,\n  upn: alias + '@' + DOMAIN,\n  tempPassword,\n  jobTitle: f['Job title'],\n  department: f['Department'],\n  groupId: GROUPS[f['Department']],\n  licenseSkuId: LICENSE_SKU_ID,\n  managerEmail: f['Manager email'],\n  startDate: f['Start date'],\n} }];"
+      },
+      "id": "69a6f7d0-a8ed-4a22-87dc-1cb8ae61a756",
+      "name": "Build username and password",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "user",
+        "operation": "create",
+        "accountEnabled": true,
+        "displayName": "={{ $json.displayName }}",
+        "userPrincipalName": "={{ $json.upn }}",
+        "mailNickname": "={{ $json.alias }}",
+        "password": "={{ $json.tempPassword }}",
+        "additionalFields": {
+          "givenName": "={{ $json.firstName }}",
+          "surname": "={{ $json.lastName }}",
+          "jobTitle": "={{ $json.jobTitle }}",
+          "department": "={{ $json.department }}",
+          "companyName": "Harbourline Logistics",
+          "usageLocation": "CA",
+          "forceChangePassword": "forceChangePasswordNextSignIn",
+          "userType": "Member"
+        }
+      },
+      "id": "8d33b2ec-527c-48ba-b0f1-e333c50bd186",
+      "name": "Create user in Entra ID",
+      "type": "n8n-nodes-base.microsoftEntra",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "user",
+        "operation": "addGroup",
+        "group": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Build username and password').item.json.groupId }}"
+        },
+        "user": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Create user in Entra ID').item.json.id }}"
+        }
+      },
+      "id": "1e222ecf-c73f-4a2b-b52c-562b073ebaa7",
+      "name": "Add to department group",
+      "type": "n8n-nodes-base.microsoftEntra",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.microsoft.com/v1.0/users/{{ $('Create user in Entra ID').item.json.id }}/assignLicense",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "microsoftEntraOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"addLicenses\": [ { \"skuId\": \"{{ $('Build username and password').item.json.licenseSkuId }}\" } ], \"removeLicenses\": [] }",
+        "options": {}
+      },
+      "id": "5b47edd8-9d74-4c22-b898-5e8629ffeec8",
+      "name": "Assign M365 license",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "toRecipients": "={{ $('Build username and password').item.json.managerEmail }}",
+        "subject": "=IT account ready for {{ $('Build username and password').item.json.displayName }}",
+        "bodyContent": "=Hi,\n\nThe Microsoft 365 account for {{ $('Build username and password').item.json.displayName }} ({{ $('Build username and password').item.json.jobTitle }}) is set up for their start on {{ $('Build username and password').item.json.startDate }}.\n\nSign in at: https://portal.office.com\nUsername: {{ $('Build username and password').item.json.upn }}\nTemporary password: {{ $('Build username and password').item.json.tempPassword }}\n\nPlease give these to them on their first day. They'll be asked to set their own password and set up MFA when they first sign in.\n\nThey already have Outlook, Teams and the {{ $('Build username and password').item.json.department }} team's shared files.\n\nAny problems, just reply to this email.\n\nIT Support",
+        "additionalFields": {
+          "bodyContentType": "Text"
+        }
+      },
+      "id": "4b5209ef-8578-41f1-9f9c-37cf256fb35a",
+      "name": "Email the manager",
+      "type": "n8n-nodes-base.microsoftOutlook",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "channelMessage",
+        "operation": "create",
+        "teamId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "contentType": "html",
+        "message": "=<b>New user created</b><br>{{ $('Build username and password').item.json.displayName }}, {{ $('Build username and password').item.json.jobTitle }} ({{ $('Build username and password').item.json.department }})<br>UPN: {{ $('Build username and password').item.json.upn }}<br>Start date: {{ $('Build username and password').item.json.startDate }}<br>Group added, license assigned, manager emailed.",
+        "options": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "0a1a7977-1aba-4f13-b43c-a1171a3ba930",
+      "name": "Post in IT channel",
+      "type": "n8n-nodes-base.microsoftTeams",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Harbourline Logistics: Microsoft 365 new hire setup (demo)\nMade-up company. HR fills in the form, then the workflow:\n1. Builds the username and a temporary password\n2. Creates the user in Entra ID (must change password at first sign-in)\n3. Adds them to their department group\n4. Assigns a Microsoft 365 license\n5. Emails the manager the sign-in details\n6. Posts a summary in the IT Teams channel\n\nSetup: Entra, Outlook and Teams credentials, then fill in the domain, group IDs and license SKU in the Code node and pick the team and channel. Use a Microsoft 365 developer or trial tenant only.",
+        "color": 4,
+        "width": 440,
+        "height": 380
+      },
+      "id": "0da52f3f-4c3d-4259-b0c3-1464e71f35ff",
+      "name": "Sticky Note 3150ed70",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -220
+      ]
+    }
+  ],
+  "connections": {
+    "New hire form": {
+      "main": [
+        [
+          {
+            "node": "Build username and password",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build username and password": {
+      "main": [
+        [
+          {
+            "node": "Create user in Entra ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create user in Entra ID": {
+      "main": [
+        [
+          {
+            "node": "Add to department group",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to department group": {
+      "main": [
+        [
+          {
+            "node": "Assign M365 license",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign M365 license": {
+      "main": [
+        [
+          {
+            "node": "Email the manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email the manager": {
+      "main": [
+        [
+          {
+            "node": "Post in IT channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
