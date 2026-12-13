@@ -1,0 +1,456 @@
+{
+  "name": "Lead Capture with AI Scoring - Greenline Renovations (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Get a free renovation quote",
+        "formDescription": "Greenline Renovations, Mississauga. Tell us a bit about your project and we'll get back to you within one business day.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "placeholder": "e.g. 416-555-0199"
+            },
+            {
+              "fieldLabel": "Project type",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Kitchen"
+                  },
+                  {
+                    "option": "Bathroom"
+                  },
+                  {
+                    "option": "Basement"
+                  },
+                  {
+                    "option": "Flooring"
+                  },
+                  {
+                    "option": "Other"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Under $10,000"
+                  },
+                  {
+                    "option": "$10,000 - $25,000"
+                  },
+                  {
+                    "option": "$25,000 - $50,000"
+                  },
+                  {
+                    "option": "Over $50,000"
+                  },
+                  {
+                    "option": "Not sure yet"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "When do you want to start?",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "As soon as possible"
+                  },
+                  {
+                    "option": "In 1-3 months"
+                  },
+                  {
+                    "option": "In 3-6 months"
+                  },
+                  {
+                    "option": "Just getting ideas"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Tell us about the project",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Send my request",
+          "respondWithOptions": {
+            "values": {
+              "respondWith": "text",
+              "formSubmittedText": "Thanks! We got your request and we'll be in touch within one business day."
+            }
+          }
+        }
+      },
+      "id": "aaf0ae68-8630-400c-8ac4-4fbdf5465f19",
+      "name": "Quote request form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "hasOutputParser": true,
+        "text": "=Score this renovation quote request for Greenline Renovations, a small renovation company in Mississauga, Ontario. Most of our jobs are kitchens, bathrooms and basements between $15,000 and $60,000.\n\nName: {{ $json['Full name'] }}\nProject type: {{ $json['Project type'] }}\nBudget: {{ $json.Budget }}\nStart: {{ $json['When do you want to start?'] }}\nDetails: {{ $json['Tell us about the project'] }}\n\nGive a score from 1 to 10:\n- 8 to 10: budget fits our range, wants to start within 3 months, and the job is clearly described.\n- 5 to 7: decent fit but something is missing or unclear.\n- 1 to 4: very small job, no budget, just browsing, or not something we do.\nAlso give a one-sentence reason a busy owner can read in 3 seconds, and a short summary of the job (max 15 words)."
+      },
+      "id": "eef7e4c2-7d4d-4eb6-8cfa-d47e489601ab",
+      "name": "AI lead scoring",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "id": "29e26b60-7da9-47a0-91d2-b81eadc705ac",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        200,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{ \"score\": 8, \"reason\": \"Kitchen reno, $25-50k budget, wants to start next month.\", \"summary\": \"Full kitchen remodel with new cabinets and island\" }"
+      },
+      "id": "a76b8ece-c0a6-440c-9b19-19611e7ae6e6",
+      "name": "Score format",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "submitted",
+              "value": "={{ $now.setZone('America/Toronto').toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "name",
+              "value": "={{ $('Quote request form').item.json['Full name'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "email",
+              "value": "={{ $('Quote request form').item.json.Email }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "phone",
+              "value": "={{ $('Quote request form').item.json.Phone || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "project",
+              "value": "={{ $('Quote request form').item.json['Project type'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "budget",
+              "value": "={{ $('Quote request form').item.json.Budget }}",
+              "type": "string"
+            },
+            {
+              "id": "a7",
+              "name": "start",
+              "value": "={{ $('Quote request form').item.json['When do you want to start?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a8",
+              "name": "details",
+              "value": "={{ $('Quote request form').item.json['Tell us about the project'] }}",
+              "type": "string"
+            },
+            {
+              "id": "a9",
+              "name": "score",
+              "value": "={{ $json.output.score }}",
+              "type": "number"
+            },
+            {
+              "id": "a10",
+              "name": "reason",
+              "value": "={{ $json.output.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "a11",
+              "name": "summary",
+              "value": "={{ $json.output.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "a12",
+              "name": "status",
+              "value": "={{ $json.output.score >= 7 ? 'Hot' : 'New' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "01cd1900-da00-4458-a5cc-89b84e8f1248",
+      "name": "Combine lead and score",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "YOUR_DATA_TABLE_ID",
+          "mode": "id",
+          "cachedResultName": "Greenline Renovations leads (demo)"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "d1217fd1-d9ed-4e3a-aa2c-ace20e870aa8",
+      "name": "Save lead to table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true
+      },
+      "id": "4a5fe96f-60c9-412e-a744-20c11fe8e66f",
+      "name": "Hot lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "you@example.com",
+        "subject": "=Hot lead ({{ $json.score }}/10): {{ $json.project }} - {{ $json.name }}",
+        "emailType": "text",
+        "message": "={{ $json.reason }}\n\nName: {{ $json.name }}\nPhone: {{ $json.phone }}\nEmail: {{ $json.email }}\nBudget: {{ $json.budget }}\nStart: {{ $json.start }}\n\nWhat they wrote:\n{{ $json.details }}\n\nCall them today if you can.",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Greenline lead alerts"
+        }
+      },
+      "id": "2e67d6ce-c06e-4873-aa46-a2c1128f8197",
+      "name": "Alert owner",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1080,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "We got your renovation request",
+        "emailType": "text",
+        "message": "=Hi {{ $json.name.split(' ')[0] }},\n\nThanks for reaching out about your {{ $json.project.toLowerCase() }} project. We've got your details and someone from our team will call or email you within one business day.\n\nIf you have photos of the space, just reply to this email with them. It helps us give you a better estimate.\n\nTalk soon,\nGreenline Renovations\n(905) 555-0187",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Greenline Renovations"
+        }
+      },
+      "id": "46498258-d779-4716-96d3-fe75e0a0dff0",
+      "name": "Thank-you email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        820,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Greenline Renovations lead capture (demo)\nMade-up renovation company.\n1. Customer fills in the quote form.\n2. AI scores the request 1 to 10 with a one-line reason.\n3. Every lead is saved to the \"Greenline Renovations leads (demo)\" data table (swap for Google Sheets for a client).\n4. Score 7+ emails the owner right away.\n5. Every customer gets a thank-you email.",
+        "color": 4,
+        "width": 420,
+        "height": 320
+      },
+      "id": "dc83b75d-ba3a-4c7b-ba95-44c35bfc8ffa",
+      "name": "Sticky Note 86c7eaba",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -200
+      ]
+    }
+  ],
+  "connections": {
+    "Quote request form": {
+      "main": [
+        [
+          {
+            "node": "AI lead scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI lead scoring": {
+      "main": [
+        [
+          {
+            "node": "Combine lead and score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI lead scoring",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score format": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI lead scoring",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine lead and score": {
+      "main": [
+        [
+          {
+            "node": "Save lead to table",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hot lead?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Thank-you email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot lead?": {
+      "main": [
+        [
+          {
+            "node": "Alert owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
