@@ -1,0 +1,76 @@
+{
+  "name": "AI Sales Team - Prospecting MCP Server",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "prospecting-mcp"
+      },
+      "id": "4fddfab2-ed61-4949-a4c3-aeea702342d0",
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        -496,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to find sales prospects for a given sales query. It hunts for prospective clients and returns five leads.",
+        "workflowId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "prospecting subagent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "What kind of sales prospect you are looking for -  such as \"find suitable accountants in the US to sell accounting software\" "
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "a812d153-c0a4-4365-b723-8f621345cf94",
+      "name": "Call 'prospecting subagent'",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        176
+      ]
+    }
+  ],
+  "connections": {
+    "Call 'prospecting subagent'": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
