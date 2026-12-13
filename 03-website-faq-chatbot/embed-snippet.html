@@ -1,6 +1,6 @@
 <!-- Paste this just before </body> on your website.
-     Replace YOUR_N8N_CHAT_URL with the Chat URL from the "Website Chat" node
-     (the workflow must be active). -->
+     Replace YOUR_N8N_CHAT_URL with the Chat URL from the "Website Chat" node.
+     The workflow has to be active for the chat to work. -->
 <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet" />
 <script type="module">
   import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
@@ -8,7 +8,7 @@
   createChat({
     webhookUrl: 'YOUR_N8N_CHAT_URL',
     initialMessages: [
-      'Hi there! 🐾',
+      'Hi there!',
       'Ask me about our hours, prices, booking or policies.'
     ]
   });
