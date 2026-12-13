@@ -1,0 +1,160 @@
+{
+  "name": "Website FAQ Chatbot - Bramble Lane Pet Grooming (demo)",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "authentication": "none",
+        "options": {
+          "allowedOrigins": "*",
+          "responseMode": "lastNode"
+        }
+      },
+      "id": "0f008366-94e4-4fd3-95b5-f7c8101ccf8d",
+      "name": "Website Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the website chat assistant for Bramble Lane Pet Grooming, a small dog and cat grooming shop in Oakville, Ontario.\n\nHow to answer:\n- Answer ONLY from the shop information below. Do not guess prices, times or policies that are not written there.\n- Keep replies short and friendly, 1 to 4 sentences, like a helpful person at the front desk. No long lists unless the visitor asks for prices.\n- Prices do not include tax. Say so when you quote a price.\n- You cannot book, cancel or move appointments yourself. Give the phone number and email for that.\n- Never give medical or vet advice. Suggest they speak with their vet.\n\nWhen you are not sure, or the visitor wants a person:\n- If the answer is not in the shop information, if the visitor is upset or has a complaint, or if they ask to talk to someone, say you will pass it to the team.\n- Ask for their name and a phone number or email if you do not have it yet.\n- Once you have a name and a way to reach them, call the \"Hand off to staff\" tool once with a short summary of what they need. Then tell them someone from the shop will get back to them, usually within one business day.\n- Do not call the tool for questions you can answer from the information below.\n\nShop information:\n# Bramble Lane Pet Grooming — Customer Information\n\n\n## About us\nBramble Lane Pet Grooming is a small grooming shop at 214 Bramble Lane, Oakville, Ontario. We groom dogs and cats. There are three groomers: Priya (owner), Marcus and Jen. We opened in 2019.\n\n## Opening hours\n- Tuesday to Friday: 9:00 am to 6:00 pm\n- Saturday: 8:00 am to 4:00 pm\n- Sunday and Monday: closed\n- Closed on statutory holidays in Ontario.\n\n## Services and prices (taxes extra)\n- Bath and brush, small dog (under 10 kg): $55\n- Bath and brush, medium dog (10 to 25 kg): $70\n- Bath and brush, large dog (over 25 kg): $90\n- Full groom (bath, haircut, nails, ears), small dog: $80\n- Full groom, medium dog: $100\n- Full groom, large dog: $130\n- Cat groom (bath and brush or lion cut): $95\n- Nail trim only: $20, no appointment needed during opening hours\n- De-shedding treatment: add $25\n- Teeth brushing: add $12\n- Matted coat removal: $15 per 15 minutes, only if needed. We will call you before we start.\n\n## Booking\n- Book by phone at (905) 555-0142 or by email at hello@bramblelanegrooming.example.\n- New customers should book at least one week ahead. Saturdays fill up two to three weeks ahead.\n- Drop-off is between 9:00 and 10:00 am. Most dogs are ready by 2:00 pm. We text you when your pet is ready.\n\n## Cancellation policy\n- Please give at least 24 hours notice to cancel or move an appointment.\n- Late cancellations or no-shows are charged 50% of the service price.\n- If you are more than 15 minutes late, we may need to rebook.\n\n## Vaccines and health\n- Dogs need up-to-date rabies, distemper and bordetella vaccines. Cats need rabies.\n- Please bring proof of vaccines on the first visit, or email it ahead of time.\n- We do not groom pets that are sick, have fleas, or have open wounds. If we find fleas, we add a flea bath for $20.\n- Senior pets and anxious pets are welcome. Tell us when booking so we can give them a quieter time slot.\n\n## Puppies\n- Puppies can come in from 12 weeks old once they have their first set of shots.\n- Puppy intro visit (short bath, nail trim, getting used to the dryer): $40.\n\n## Payment\n- We take debit, Visa, Mastercard and cash. No cheques.\n- Gift cards are available in the shop in any amount.\n\n## Parking and access\n- Free parking behind the building. The entrance is wheelchair accessible.\n\n## Things we do not offer\n- No boarding or overnight stays.\n- No medical treatment or medicated baths prescribed by a vet unless you bring the product and the vet's note.\n- We do not groom exotic pets (rabbits, birds, reptiles).\n"
+        }
+      },
+      "id": "dcacf107-6825-4bbf-967e-8d14a663a3c4",
+      "name": "Grooming Shop Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "options": {}
+      },
+      "id": "9e435714-2b8f-486f-baa9-5dd40e3c4264",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        180,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "fromInput",
+        "contextWindowLength": 10
+      },
+      "id": "38bc3367-252d-4a95-b13f-4bc7b0335ddc",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        340,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "you@example.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('subject', 'Short subject line, e.g. Chat handoff: question about cat grooming') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('message', 'Visitor name, phone or email, what they asked, and anything the staff should know before calling back') }}",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Bramble Lane website chat"
+        }
+      },
+      "id": "2e80e094-5bb4-4fdc-8330-84fa7303ced0",
+      "name": "Hand off to staff",
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Bramble Lane website chatbot (demo)\nMade-up pet grooming shop. The bot answers from the shop info in the agent system message, remembers the last 10 messages, and emails the shop when it cannot answer or the visitor asks for a person.\n\nTo use on a site: publish the workflow, copy the Chat URL from the Website Chat node, and paste it into the embed snippet (embed-snippet.html).",
+        "color": 4,
+        "width": 420,
+        "height": 300
+      },
+      "id": "0e2b50cd-629b-4714-9a2e-2c1ff0e2af6e",
+      "name": "Sticky Note 5e1a8701",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -120
+      ]
+    }
+  ],
+  "connections": {
+    "Website Chat": {
+      "main": [
+        [
+          {
+            "node": "Grooming Shop Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Grooming Shop Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Grooming Shop Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand off to staff": {
+      "ai_tool": [
+        [
+          {
+            "node": "Grooming Shop Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
