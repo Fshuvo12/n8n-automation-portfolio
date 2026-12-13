@@ -1,43 +1,30 @@
-# n8n Automation Portfolio — Ferdaus Shuvo
+# n8n Automation Portfolio
 
-Practical business automations built with **n8n**, **AI agents** and the tools small businesses already use: Microsoft 365, Gmail, Google Drive, Google Calendar, Pipedrive CRM and more.
+Hi, I'm Ferdaus Shuvo, an IT Support Analyst in Toronto. At work I look after networks, firewalls, Microsoft 365 and an Epicor ERP system. I also build automations in n8n, and this repo has some of them.
 
-I'm an IT Support Analyst in Toronto. My day job is networks, firewalls, Microsoft 365 and ERP administration; these projects show how I turn those everyday IT and business processes into automations that save time and stop things from falling through the cracks.
-
-> Every workflow here is a working n8n export. Company names are fictional demos, and all personal emails, API keys and account IDs have been removed — you plug in your own credentials after importing.
-
----
+These are practice projects. The company names are made up, and I removed my own emails, API keys and account IDs before uploading. To try one, import the JSON file into n8n and connect your own accounts.
 
 ## Projects
 
-| # | Project | What it does | Built with |
-|---|---------|--------------|------------|
-| 01 | [Microsoft 365 New Hire Onboarding](01-m365-new-hire-onboarding/) | HR fills in one form; the new user is created in Entra ID, added to their department group, licensed, the manager is emailed the sign-in details and IT gets a Teams post. | Entra ID, Microsoft Graph, Outlook, Teams, JavaScript |
-| 02 | [AI Lead Capture & Scoring](02-ai-lead-capture-and-scoring/) | Quote-request form → AI scores each lead 1–10 with a reason → saved to a table → owner is alerted instantly on hot leads → every customer gets a thank-you email. | OpenAI, structured output, n8n Data Tables, Gmail |
-| 03 | [Website FAQ Chatbot](03-website-faq-chatbot/) | A chat widget for a business website that answers only from the company's own FAQ, remembers the conversation, and hands off to staff by email when it can't help. | AI Agent, OpenAI, chat memory, Gmail tool, web embed |
-| 04 | [AI Sales Team (multi-agent)](04-ai-sales-team/) | A manager agent reads an ideal-customer profile from Google Drive and directs sub-agents that find prospects, load them into Pipedrive, draft personalised outreach emails, book demos and record deals. | Multi-agent orchestration, MCP (Firecrawl, Hunter), Pipedrive, Gmail, Google Calendar, Pushover |
+| # | Project | What it does | Tools |
+|---|---------|--------------|-------|
+| 01 | [Microsoft 365 New Hire Onboarding](01-m365-new-hire-onboarding/) | HR fills in one form. n8n creates the user in Entra ID, adds them to their department group, assigns a licence, emails the manager the sign-in details and posts a note in Teams. | Entra ID, Microsoft Graph, Outlook, Teams, JavaScript |
+| 02 | [AI Lead Capture and Scoring](02-ai-lead-capture-and-scoring/) | A quote request form where AI scores each lead from 1 to 10 and gives a short reason. Every lead is saved, the owner gets an email about hot leads, and the customer gets a thank you email. | OpenAI, n8n Data Tables, Gmail |
+| 03 | [Website FAQ Chatbot](03-website-faq-chatbot/) | A chat box for a small business website. It answers from the business's own FAQ, remembers the conversation, and emails the staff when it can't help. | AI Agent, OpenAI, chat memory, Gmail |
+| 04 | [AI Sales Team](04-ai-sales-team/) | A manager agent reads a customer profile from Google Drive and hands the work to other agents. They find prospects, add them to Pipedrive, write draft emails, book demos and record deals. | AI agents, MCP (Firecrawl, Hunter), Pipedrive, Gmail, Google Calendar, Pushover |
 
----
+## How to import a workflow
 
-## What I can build for you
+1. In n8n, go to Workflows and choose Import from File.
+2. Open any node that shows a warning and connect your own credentials.
+3. Replace placeholders like `you@example.com`, `YOUR_PUSHOVER_USER_KEY`, `YOUR_GOOGLE_DRIVE_FOLDER_ID` and `YOUR_DATA_TABLE_ID`.
+4. Test with sample data before you turn it on.
 
-- **IT & Microsoft 365 automation** — user onboarding/offboarding, licence management, Teams/Outlook alerts
-- **Lead capture and CRM automation** — forms, AI lead scoring, Pipedrive / Google Sheets, instant notifications
-- **AI chatbots and agents** — website FAQ bots, internal help-desk assistants, multi-step AI agents with tools
-- **Document and file workflows** — watch a Google Drive folder, extract text from PDFs, route the results
-
-## How to use these workflows
-
-1. In n8n, open **Workflows → Import from File** (or paste the JSON onto the canvas).
-2. Open each node marked with a warning and connect your own credentials (OpenAI, Gmail, Microsoft, Pipedrive, etc.).
-3. Replace the placeholders such as `you@example.com`, `YOUR_PUSHOVER_USER_KEY`, `YOUR_GOOGLE_DRIVE_FOLDER_ID` and `YOUR_DATA_TABLE_ID`.
-4. Test with sample data, then activate.
-
-Each project folder has its own README with a diagram, setup steps and notes.
+Each folder has its own README with a diagram and setup notes.
 
 ## Contact
 
 - Website: [securingitsecurity.com](https://securingitsecurity.com)
 - GitHub: [@Fshuvo12](https://github.com/Fshuvo12)
 
-Want something similar for your business? Get in touch — I'm happy to adapt any of these to your tools and processes.
+If you need something like this for your business, feel free to reach out.
